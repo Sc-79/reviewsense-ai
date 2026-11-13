@@ -1,9 +1,10 @@
-﻿from pathlib import Path
+from pathlib import Path
 
 from datasets import load_dataset
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
+
 
 def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -33,6 +34,7 @@ def main():
     print("\nSaved files:")
     print(DATA_DIR / "imdb_train.csv")
     print(DATA_DIR / "imdb_test.csv")
+
 
 if __name__ == "__main__":
     main()

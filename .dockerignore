@@ -1,0 +1,48 @@
+# Git
+.git
+.github
+
+# Python environments
+.venv
+venv
+__pycache__
+*.py[cod]
+
+# Testing and formatting
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# IDE
+.idea
+.vscode
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# ML artifacts and local data
+mlruns
+mlartifacts
+artifacts
+data
+
+# Development folders
+notebooks
+reports
+tests
+k8s
+monitoring
+migrations
+
+# Operating system
+.DS_Store
+Thumbs.db

@@ -1,0 +1,139 @@
+
+name: reviewsense-ai
+
+services:
+
+  # --------------------------------
+  # PostgreSQL Database
+  # --------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: reviewsense-db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: reviewsense
+      POSTGRES_USER: reviewsense
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - reviewsense_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U reviewsense -d reviewsense
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+    networks:
+      - reviewsense_net
+
+
+  # --------------------------------
+  # FastAPI Backend
+  # --------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+
+    container_name: reviewsense-api
+    restart: unless-stopped
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://reviewsense:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/reviewsense
+
+      MODEL_PATH: /mlruns/1/models/m-51ddc872a8024bc3ae97b6b5e214df30/artifacts
+
+    ports:
+      - "127.0.0.1:8766:8000"
+
+    volumes:
+      - ./mlruns:/mlruns:ro
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+    networks:
+      - reviewsense_net
+
+
+  # --------------------------------
+  # Streamlit Frontend
+  # --------------------------------
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+
+    container_name: reviewsense-frontend
+    restart: unless-stopped
+
+    environment:
+      API_URL: http://api:8000
+
+    ports:
+      - "127.0.0.1:8502:8501"
+
+    depends_on:
+      api:
+        condition: service_healthy
+
+    networks:
+      - reviewsense_net
+
+
+  # --------------------------------
+  # Machine Learning Model Trainer
+  # --------------------------------
+  trainer:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.trainer
+
+    profiles:
+      - training
+
+    command:
+      - python
+      - -m
+      - app.ml.train
+
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./data:/app/data:ro
+
+    networks:
+      - reviewsense_net
+
+
+# --------------------------------
+# Persistent Database Volume
+# --------------------------------
+volumes:
+  reviewsense_postgres_data:
+
+
+# --------------------------------
+# Docker Network
+# --------------------------------
+networks:
+  reviewsense_net:
+    driver: bridge
